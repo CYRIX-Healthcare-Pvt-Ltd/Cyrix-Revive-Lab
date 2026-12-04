@@ -181,6 +181,13 @@ export default function Dashboard() {
     // The repair alone, over the same tickets: the engineer accepting it to the repair closed, less waits for components.
     const repairs = recentClosed.map(t => tatOf(t.id, t.trc_id).repair.ms).filter((v): v is number => v !== null)
     const avgRepair = repairs.length ? repairs.reduce((a, v) => a + v, 0) / repairs.length : null
+    // The field engineer accepting the repaired spare back → fitted and working at site (the user, 4 Dec: "working only").
+    const fittedTimes = recentClosed.filter(t => t.final_working === true).map(t => {
+      const ev = [...(byTicket.get(t.id) ?? [])].sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
+      const from = ev.filter(e => e.status === 'received_back').pop()?.at
+      return from ? Math.max(0, Date.parse(t.closed_at!) - Date.parse(from)) : null
+    }).filter((v): v is number => v !== null)
+    const avgFitted = fittedTimes.length ? fittedTimes.reduce((a, v) => a + v, 0) / fittedTimes.length : null
 
     const byStatus = STATUS_ORDER.map(s => ({
       status: s,
@@ -250,6 +257,8 @@ export default function Dashboard() {
       closedThisMonth: closed.filter(t => Date.parse(t.closed_at!) >= monthStart).length,
       avgTotal,
       avgRepair,
+      avgFitted,
+      fittedCount: fittedTimes.length,
       recentClosed: recentClosed.length,
       byStatus,
       byTrc,
@@ -373,8 +382,9 @@ export default function Dashboard() {
       )}
       </div>
       {/* Total, completed and the average TAT, then the pending a whole row, by who has it (the user, 22 Oct). */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile label="Total" value={stats.raised} sub={`tickets raised ${words}`} />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+        {/* Total across the whole row on a phone, so the five tiles fill the grid (the user, 4 Dec). */}
+        <div className="col-span-2 grid lg:col-span-1"><StatTile label="Total" value={stats.raised} sub={`tickets raised ${words}`} /></div>
         <StatTile
           label="Completed"
           value={<>{stats.completed}<span className="ml-2 text-base font-medium text-emerald-600 dark:text-emerald-400">{percent(stats.completed, stats.raised)}</span></>}
@@ -386,6 +396,11 @@ export default function Dashboard() {
           label="Repair TAT"
           value={stats.avgRepair === null ? '—' : formatSpan(stats.avgRepair)}
           sub={`engineer accepted → repair closed · average of ${stats.recentClosed} closed ${words}`}
+        />
+        <StatTile
+          label="Accept to fitted TAT"
+          value={stats.avgFitted === null ? '—' : formatSpan(stats.avgFitted)}
+          sub={`field engineer accepted → fitted and working · ${stats.fittedCount} closed ${words}`}
         />
         <StatTile
           label="Ticket closure TAT"
