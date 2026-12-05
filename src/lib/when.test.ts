@@ -1,12 +1,13 @@
 import { describe, it, expect } from 'vitest'
 import { clockTime, gapLabel, gapWords } from './when'
 
-describe('times read as AM or PM (the user, 23 Sep)', () => {
+describe('times read as AM or PM (the user, 23 Sep), in India time (4 Dec)', () => {
+  const ist = (hm: string) => new Date(`2026-09-21T${hm}:00+05:30`)
   it('never writes a 24-hour clock', () => {
-    expect(clockTime(new Date(2026, 8, 21, 14, 2))).toBe('2:02 PM')
-    expect(clockTime(new Date(2026, 8, 21, 9, 5))).toBe('9:05 AM')
-    expect(clockTime(new Date(2026, 8, 21, 0, 30))).toBe('12:30 AM')
-    expect(clockTime(new Date(2026, 8, 21, 12, 0))).toBe('12:00 PM')
+    expect(clockTime(ist('14:02'))).toBe('2:02 PM')
+    expect(clockTime(ist('09:05'))).toBe('9:05 AM')
+    expect(clockTime(ist('00:30'))).toBe('12:30 AM')
+    expect(clockTime(ist('12:00'))).toBe('12:00 PM')
   })
 })
 
