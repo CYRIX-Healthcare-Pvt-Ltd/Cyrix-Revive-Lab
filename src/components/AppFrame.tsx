@@ -173,9 +173,9 @@ export default function AppFrame({
       </header>
 
       <div className="flex">
-        {/* The outer box holds the page's space; in hover mode the panel inside opens over the page instead of pushing it. */}
+        {/* The outer box holds the page's space; in hover mode the panel inside opens over the page instead of pushing it. It carries z-20 itself: sticky makes it a stacking context, so without it a page's own raised boxes (filters, pinned columns) drew over the opened panel (Adrian, 5 Dec). */}
         <div className={clsx(
-          'sticky top-14 hidden h-[calc(100vh-3.5rem)] shrink-0 transition-[width] duration-200 sm:top-16 sm:h-[calc(100vh-4rem)] lg:block print:!hidden',
+          'sticky top-14 z-20 hidden h-[calc(100vh-3.5rem)] shrink-0 transition-[width] duration-200 sm:top-16 sm:h-[calc(100vh-4rem)] lg:block print:!hidden',
           mode === 'open' ? 'w-60' : 'w-16',
         )}>
         <aside
