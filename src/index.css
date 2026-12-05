@@ -1517,3 +1517,26 @@
   .neon-card { animation: none; }
   .neon-card::before { animation: none; opacity: 0.6; }
 }
+
+/*
+ * cyrix-nav-kit v2 — the portal's header mark (CyraMark.tsx), sized and
+ * spaced as cyrix-platform/src/index.css draws it, so the corner reads the
+ * same on app.cyrix.in and inside every module.
+ */
+.cyra-mark { display: flex; align-items: center; gap: 0.7rem; flex: none; color: rgb(var(--ink-900)); }
+.cyra-word { display: block; height: 20px; width: auto; fill: currentColor; overflow: visible; }
+.cyra-word .cyra-dot { fill: #ed1c24; }
+.cyra-by {
+  display: flex; align-items: center; gap: 0.35rem; padding-left: 0.7rem;
+  border-left: 1px solid rgb(var(--ink-200));
+  font-size: 0.7rem; font-weight: 500; letter-spacing: 0.02em; color: rgb(var(--ink-500));
+}
+.cyra-by img { display: block; height: 10px; width: auto; opacity: 0.85; }
+.cyra-by .cyra-by-dark { display: none; }
+:root[data-theme='dark'] .cyra-by .cyra-by-light { display: none; }
+:root[data-theme='dark'] .cyra-by .cyra-by-dark { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .cyra-by .cyra-by-light { display: none; }
+  :root:not([data-theme='light']) .cyra-by .cyra-by-dark { display: block; }
+}
+@media (max-width: 379px) { .cyra-by { display: none; } }

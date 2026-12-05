@@ -3,22 +3,22 @@
  *
  * The time is always twelve-hour with AM or PM. It followed the device, and
  * a phone or laptop set to a 24-hour clock showed 14:02, which is not what
- * anybody here reads a time as (the user, 23 Sep). The date keeps the
- * device's own way of writing it, as before.
+ * anybody here reads a time as (the user, 23 Sep). Since 4 Dec the date is
+ * written the shared kit's way too ("4 Dec 2026", India time), not the
+ * device's.
  */
 
-const clock12 = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })
+import { fmtDate, fmtTime } from '@/components/kit/format'
 
 const toDate = (at: string | number | Date) => (at instanceof Date ? at : new Date(at))
 
-/** "11:53 AM" */
-export const clockTime = (at: string | number | Date): string => clock12.format(toDate(at))
+/** "11:53 AM", India time (shared kit, standard 6 of 7). */
+export const clockTime = (at: string | number | Date): string => fmtTime(at)
 
-/** "21 Sept 2026" — or "21 Sept" without the year. */
-export const dayDate = (at: string | number | Date, withYear = true): string =>
-  toDate(at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', ...(withYear ? { year: 'numeric' } : {}) })
+/** "4 Dec 2026", or "4 Dec" without the year: every Cyrix module writes it this way, in India time. */
+export const dayDate = (at: string | number | Date, withYear = true): string => fmtDate(at, withYear)
 
-/** "21 Sept 2026, 11:53 AM" — or "21 Sept, 11:53 AM" without the year. */
+/** "4 Dec 2026, 11:53 AM", or "4 Dec, 11:53 AM" without the year. */
 export const dateTime = (at: string | number | Date, withYear = true): string =>
   `${dayDate(at, withYear)}, ${clockTime(at)}`
 
