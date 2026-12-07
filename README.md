@@ -105,6 +105,8 @@ npm test         # Vitest (src/lib/*.test.ts)
 | Components | `/components` | coordinators, managers, admins, purchase, engineers |
 | Access | `/access` | Revive Lab admins |
 
+**The shared Cyra frame** (since 5 Dec 2026): the Cyra mark top left, the side menu (expanded, collapsed or open on hover, remembered in `cyrix.nav`), the theme shared through `cyrix.theme` and the Ctrl+K app switcher, the same in every Cyrix app. Here it is `src/components/AppFrame.tsx`, `CyraMark.tsx` and `components/kit/*`. Change it in every app together; see the [nav kit](https://github.com/CYRIX-Healthcare-Pvt-Ltd/cyrix-platform/blob/main/docs/NAV-KIT.md).
+
 ## Related docs
 
 - [cyrix-platform README](https://github.com/CYRIX-Healthcare-Pvt-Ltd/cyrix-platform#readme): the portal and how a module is added
