@@ -1539,4 +1539,4 @@
   :root:not([data-theme='light']) .cyra-by .cyra-by-light { display: none; }
   :root:not([data-theme='light']) .cyra-by .cyra-by-dark { display: block; }
 }
-@media (max-width: 379px) { .cyra-by { display: none; } }
+@media (max-width: 639px) { .cyra-by { display: none; } }
