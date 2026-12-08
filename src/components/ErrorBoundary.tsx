@@ -21,6 +21,22 @@ import { RefreshCw, AlertTriangle } from 'lucide-react'
 interface Props { children: ReactNode }
 interface State { error: Error | null }
 
+// A part of an older copy that is gone after an update.
+const STALE = /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i
+/*
+  After an update, reload by ourselves instead of asking (the user, 8 Dec: "showing new version loading, many times",
+  "urgent"): at most once a minute, so a reload that does not fix it shows the message rather than looping.
+*/
+const AUTO_KEY = 'cyrix.staleAutoReloadAt'
+const autoReload = (): boolean => {
+  try {
+    if (Date.now() - Number(sessionStorage.getItem(AUTO_KEY) ?? 0) < 60_000) return false
+    sessionStorage.setItem(AUTO_KEY, String(Date.now()))
+  } catch { return false }
+  window.location.reload()
+  return true
+}
+
 export default class ErrorBoundary extends Component<Props, State> {
   state: State = { error: null }
 
@@ -34,8 +50,12 @@ export default class ErrorBoundary extends Component<Props, State> {
     reportError(error, 'Crash')
   }
 
+  reloading = false
+
   render() {
     if (!this.state.error) return this.props.children
+    // A part of an older copy: the new one, with nothing to read or press.
+    if (this.reloading || (STALE.test(this.state.error.message) && (this.reloading = autoReload()))) return null
 
     /*
       Two different messages, because they have two different causes and
