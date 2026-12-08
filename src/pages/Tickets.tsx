@@ -634,7 +634,11 @@ export default function Tickets() {
                           <p className="text-ink-900">{t.facility} <SectorTag ticket={t} className="ml-1" /></p>
                           {t.source === 'warehouse'
                             ? <WarehouseChip className="mt-0.5" />
-                            : <p className="text-xs text-ink-500">{[t.district, t.bemmp_code].filter(Boolean).join(' · ')}</p>}
+                            : <p className="text-xs text-ink-500">
+                                {[t.district, t.bemmp_code].filter(Boolean).join(' · ')}
+                                {/* Under Pvt, the cost centre in its own colour (the user, 8 Dec). */}
+                                {t.cost_centre && <> · <span className="font-medium text-fuchsia-600">{t.cost_centre}</span></>}
+                              </p>}
                         </td>
                         <td className="px-4 py-3">
                           <p className="text-ink-900">{itemsSummary(t) ?? <span className="text-ink-300">—</span>}</p>
@@ -725,6 +729,7 @@ export default function Tickets() {
                         <p className="min-w-0 text-sm text-ink-800">
                           {t.facility}
                           <SectorTag ticket={t} className="ml-1.5" />
+                          {t.cost_centre && <span className="ml-1.5 text-xs font-medium text-fuchsia-600">{t.cost_centre}</span>}
                           {t.source === 'warehouse' && <WarehouseChip className="ml-1.5 align-middle" />}
                         </p>
                         <p className="shrink-0 text-xs text-ink-500">{raised.date}, {raised.time}</p>

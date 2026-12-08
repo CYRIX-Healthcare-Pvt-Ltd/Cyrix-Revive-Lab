@@ -135,6 +135,10 @@ export interface Ticket {
   asks_billing_estimate: boolean
   /** A PI was asked for on it: whether the defective went back, said on closing the repair (rl_0066). */
   defective_returned: boolean | null
+  /** Under Pvt: Aurum, Care360, Mindray, Medtronics, Schiller or Others (rl_0077). */
+  cost_centre?: string | null
+  /** Its BEMMP ends the ticket at dispatch — Marketing (rl_0077). */
+  ends_at_dispatch?: boolean | null
   /** Each time the field engineer sent it back not working, oldest first (rl_0027). */
   field_returns: FieldReturn[]
   /** Its latest transfer to another field engineer, whatever became of it (rl_0028). */
@@ -473,6 +477,10 @@ export interface BemmpProject {
   state: string | null
   /** The route card asks AMC or CAMC under this one — Pvt (rl_0024). */
   asks_contract: boolean
+  /** The route card asks the cost centre under this one — Pvt (rl_0077). */
+  asks_cost_centre?: boolean
+  /** Its ticket ends when the coordinator dispatches the spare — Marketing (rl_0077). */
+  ends_at_dispatch?: boolean
   /** Approves a spare going to another state's Revive Lab; none, and it simply goes (rl_0049). */
   head_id: string | null
   head: { full_name: string } | null
@@ -513,7 +521,7 @@ export function useBemmpProjects() {
     staleTime: 5 * 60_000,
     queryFn: async () => withHeads(unwrap<Omit<BemmpProject, 'head'>[]>(
       await supabase.from('revive_bemmp_projects')
-        .select('id, code, is_active, sort_order, asks_billing, asks_contract, state, head_id')
+        .select('*')
         .order('sort_order').order('code'),
     )),
   })
@@ -789,6 +797,8 @@ export interface RaiseInput {
   warehouseId: string | null
   /** Under a BEMMP that asks — Pvt (rl_0024). */
   contractType: ContractType | null
+  /** Under a BEMMP that asks — Pvt (rl_0077). */
+  costCentre: string | null
   /** The desk's own raise is its acceptance, so it says what the spare is then. */
   category: SpareCategory | null
   criticality: Criticality | null
@@ -821,6 +831,8 @@ export function useRaiseTicket() {
     p_source: a.source,
     p_warehouse_id: a.warehouseId,
     p_contract_type: a.contractType,
+    // Sent only when there is one: an older database does not know it.
+    ...(a.costCentre ? { p_cost_centre: a.costCentre } : {}),
     p_category: a.category,
     // Sent only when there is one: an older database does not know it.
     ...(a.itemCode ? { p_item_code: a.itemCode } : {}),

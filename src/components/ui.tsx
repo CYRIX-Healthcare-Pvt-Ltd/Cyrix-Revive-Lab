@@ -200,22 +200,24 @@ export function SortHeader<K extends string>({
  * Pvt it should be Govt". A warehouse's spare has neither; it says Warehouse.
  */
 export function SectorTag({ ticket: t, className }: {
-  ticket: { source?: string | null; bemmp_code?: string | null; asks_billing_estimate?: boolean | null }
+  ticket: { source?: string | null; bemmp_code?: string | null; asks_billing_estimate?: boolean | null; ends_at_dispatch?: boolean | null }
   className?: string
 }) {
   if (t.source === 'warehouse' || !t.bemmp_code) return null
   // The private BEMMP is the one that asks for a billing estimate; by its code until the list says (rl_0025).
   const pvt = t.asks_billing_estimate ?? t.bemmp_code.toLowerCase() === 'pvt'
+  // Marketing is neither (the user, 8 Dec).
+  const mkt = !!t.ends_at_dispatch || t.bemmp_code.toLowerCase() === 'marketing'
   return (
     <span
       className={clsx(
         'inline-block whitespace-nowrap rounded px-1.5 py-px align-middle text-[10px] font-semibold',
-        pvt ? 'bg-fuchsia-100 text-fuchsia-900' : 'bg-ink-100 text-ink-700',
+        mkt ? 'bg-amber-100 text-amber-900' : pvt ? 'bg-fuchsia-100 text-fuchsia-900' : 'bg-ink-100 text-ink-700',
         className,
       )}
       title={`BEMMP ${t.bemmp_code}`}
     >
-      {pvt ? 'Pvt' : 'Govt'}
+      {mkt ? 'Marketing' : pvt ? 'Pvt' : 'Govt'}
     </span>
   )
 }

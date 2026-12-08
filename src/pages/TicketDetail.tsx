@@ -229,6 +229,7 @@ function TicketView({ ticket: t }: { ticket: Ticket }) {
               {t.billing_spare !== null && t.billing_spare !== undefined && (
                 <Row label="Billing spare">{t.billing_spare ? 'Yes' : 'No'}</Row>
               )}
+              {t.cost_centre && <Row label="Cost centre">{t.cost_centre}</Row>}
               {t.contract_type && <Row label="Contract type">{CONTRACT_LABEL[t.contract_type]}</Row>}
               {t.billing_estimate !== null && t.billing_estimate !== undefined && (
                 <Row label="Estimated billing">
@@ -939,6 +940,8 @@ function stepLook(
   // Reopened by the software administrator, from People & Revive Labs (rl_0037).
   if (e.action === 'reopened') return { title: 'Reopened — back in repair', tone: 'indigo', icon: RotateCcw }
   if (e.action === 'scrapped') return { title: 'Moved to scrap — closed', tone: 'slate', icon: Trash2 }
+  // Marketing: nobody in the field receives it, so dispatch ends it (rl_0077).
+  if (e.action === 'dispatched_closed') return { title: 'Closed on dispatch', tone, icon: CircleCheck }
   if (e.kind === 'observation') {
     // Numbered, so "Observation 2" can be talked about on the phone.
     const n = earlier.filter(x => x.kind === 'observation').length + 1

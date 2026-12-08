@@ -105,6 +105,7 @@ export const TICKET_COLUMNS: readonly Column[] = [
   { heading: 'Age (days)', width: 10, kind: 'number', value: ageDays },
   // Then the rest of the route card, and the journey.
   { heading: 'BEMMP', width: 9, kind: 'text', value: t => t.bemmp_code },
+  { heading: 'Cost centre', width: 12, kind: 'text', value: t => t.cost_centre ?? null },
   { heading: 'Contract', width: 9, kind: 'text', value: t => (t.contract_type ? CONTRACT_LABEL[t.contract_type] : null) },
   { heading: 'District', width: 16, kind: 'text', value: t => t.district },
   { heading: 'State', width: 14, kind: 'text', value: t => t.state },

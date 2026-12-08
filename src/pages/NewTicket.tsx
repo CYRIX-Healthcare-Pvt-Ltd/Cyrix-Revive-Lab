@@ -104,6 +104,8 @@ export default function NewTicket() {
   const [warehouseId, setWarehouseId] = useState('')
   // A Pvt spare says which contract it is under (rl_0024).
   const [contractType, setContractType] = useState<ContractType | null>(null)
+  // A Pvt spare names its cost centre (rl_0077).
+  const [costCentre, setCostCentre] = useState('')
   // The desk's raise is its acceptance (rl_0023), so it says what the spare is now.
   const [category, setCategory] = useState<SpareCategory | null>(null)
   const [criticality, setCriticality] = useState<Criticality | null>(null)
@@ -198,6 +200,7 @@ export default function NewTicket() {
   const asksBilling = !!bemmpChoices.find(b => b.id === form.bemmpId)?.asks_billing
   // Pvt asks the contract too: AMC, or CAMC — and a CAMC spare is always critical.
   const asksContract = !fromWarehouse && !!bemmpChoices.find(b => b.id === form.bemmpId)?.asks_contract
+  const asksCostCentre = !fromWarehouse && !!bemmpChoices.find(b => b.id === form.bemmpId)?.asks_cost_centre
   const camc = asksContract && contractType === 'CAMC'
   // OTS / Stock asks no hospital and no photo (rl_0057).
   const ots = asksContract && contractType === 'OTS'
@@ -284,6 +287,7 @@ export default function NewTicket() {
     }
     if (namedHeld) { setError(`${named!.full_name} has spares to close first — a ticket cannot be raised in their name yet.`); return }
 
+    if (asksCostCentre && !costCentre) { setError('Choose the cost centre.'); return }
     if (asksContract && !contractType) { setError('Choose the contract type — AMC, CAMC or OTS / Stock.'); return }
     if (classify && !category) { setError('Choose the spare category — A, B or C.'); return }
     if (classify && !camc && !criticality) { setError('Choose whether the spare is critical or non-critical.'); return }
@@ -342,6 +346,7 @@ export default function NewTicket() {
         stakeholderId: namesHolder ? holder!.id : null,
         billingSpare: !fromWarehouse && asksBilling ? form.billingSpare === 'yes' : null,
         contractType: asksContract ? contractType : null,
+        costCentre: asksCostCentre ? costCentre : null,
         category: classify ? category : null,
         criticality: classify ? (camc ? 'critical' : criticality) : null,
       }))
@@ -572,8 +577,10 @@ export default function NewTicket() {
               </label>
             )}
 
-            {/* Billing spare is a question about the BEMMP, so it shares its place. */}
-            {!fromWarehouse && <div className={clsx('grid gap-3', asksBilling && 'grid-cols-2')}>
+            {/* BEMMP to Revive Lab in one row: under Pvt the cost centre and billing spare sit between them (the user, 8 Dec). */}
+            <div className={clsx('grid grid-cols-2 gap-3', fromWarehouse ? 'sm:col-span-1' : 'sm:col-span-2',
+              !fromWarehouse && 2 + (asksCostCentre ? 1 : 0) + (asksBilling ? 1 : 0) === 4 ? 'sm:grid-cols-[1fr_1fr_8.5rem_1.4fr]' : !fromWarehouse && (asksCostCentre || asksBilling) ? 'sm:grid-cols-3' : fromWarehouse ? 'grid-cols-1' : '')}>
+            {!fromWarehouse && <>
               <label className="block">
                 <span className="label">BEMMP <Req /></span>
                 <select
@@ -581,12 +588,21 @@ export default function NewTicket() {
                   value={form.bemmpId}
                   disabled={!state}
                   // Another BEMMP starts the answer again from No.
-                  onChange={e => setForm(f => ({ ...f, bemmpId: e.target.value, billingSpare: 'no' }))}
+                  onChange={e => { setForm(f => ({ ...f, bemmpId: e.target.value, billingSpare: 'no' })); setCostCentre('') }}
                 >
                   <option value="">{state ? 'Choose…' : 'Choose the state first'}</option>
                   {bemmpChoices.map(b => <option key={b.id} value={b.id}>{b.code}</option>)}
                 </select>
               </label>
+              {asksCostCentre && (
+                <label className="block">
+                  <span className="label">Cost centre <Req /></span>
+                  <select className="input mt-1" value={costCentre} onChange={e => setCostCentre(e.target.value)}>
+                    <option value="">Choose…</option>
+                    {COST_CENTRES.map(c => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                </label>
+              )}
               {asksBilling && (
                 <label className="block">
                   <span className="label">Billing spare</span>
@@ -600,9 +616,9 @@ export default function NewTicket() {
                   </select>
                 </label>
               )}
-            </div>}
+            </>}
 
-            <div>
+            <div className={clsx(!fromWarehouse && !(asksCostCentre && asksBilling) && (asksCostCentre || asksBilling) && 'col-span-2 sm:col-span-1')}>
               {far && farLab ? (
                 <>
                   <span className="label">Revive Lab <Req /></span>
@@ -627,6 +643,7 @@ export default function NewTicket() {
                   <ArrowUpRight className="h-4 w-4" /> Send to another Revive Lab
                 </button>
               )}
+            </div>
             </div>
 
             {asksContract && (
@@ -880,6 +897,9 @@ const SOURCE_LOOK: Record<TicketSource, { on: string; off: string; icon: string 
   hospital: { on: 'border-sky-300 bg-sky-50 ring-1 ring-sky-300', off: 'border-ink-200 hover:border-sky-300 hover:bg-sky-50/50', icon: 'text-sky-600' },
   warehouse: { on: 'border-amber-300 bg-amber-50 ring-1 ring-amber-300', off: 'border-ink-200 hover:border-amber-300 hover:bg-amber-50/50', icon: 'text-amber-600' },
 }
+
+/** Under Pvt: whose cost the spare is (rl_0077). */
+const COST_CENTRES = ['Aurum', 'Care360', 'Mindray', 'Medtronics', 'Schiller', 'Others']
 
 /** Under Pvt: which contract the equipment is under (rl_0024). */
 const CONTRACT_CHOICES: ReadonlyArray<ChoiceOption<ContractType>> = [
