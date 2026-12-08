@@ -1,13 +1,11 @@
-import { Fragment, Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import clsx from 'clsx'
-import { useQuery } from '@tanstack/react-query'
 import {
   Bar, BarChart, CartesianGrid, Cell, LabelList, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts'
-import { AlarmClock, ArrowRight, BadgeCheck, BellRing, Box, LayoutDashboard, Building2, ChartColumn, Check, ChevronDown, ClipboardList, HardHat, Inbox, PackagePlus, TrendingUp, Users } from 'lucide-react'
+import { AlarmClock, ArrowRight, BadgeCheck, BellRing, Building2, ChartColumn, Check, ChevronDown, ClipboardList, HardHat, Inbox, PackagePlus, TrendingUp, Users } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
-import { supabase } from '@/lib/supabase'
 import { useMembers, useMyTeam, usePartRequests, useTickets, useTrcs, useVisibleEvents, type PartRequest, type Ticket } from '@/lib/queries'
 import { dateTime as dateTimeOf, dayDate } from '@/lib/when'
 import {
@@ -18,8 +16,6 @@ import { formatSpan, ticketTat, type TatBreakdown, type TatEvent } from '@/lib/t
 import { EmptyState, PageLoader, ReturnedTag, SectorTag, StatTile, TransferTag, WarehouseChip } from '@/components/ui'
 import IconChip from '@/components/IconChip'
 
-// Its own download: three.js only reaches those who switch to Animation.
-const LiveFloor = lazy(() => import('@/components/LiveFloor'))
 import { CATEGORY_CLASS, ClassTag } from '@/components/Classification'
 import {
   PERIODS, categoryReport, countTickets, engineerWork, inRange, indexTeam, ownerOfTicket, percent, periodRange,
@@ -132,25 +128,6 @@ export default function Dashboard() {
   const [open, setOpen] = useState({ approve: false, tickets: false, pr: false })
   const flip = (k: 'approve' | 'tickets' | 'pr') => setOpen(o => ({ ...o, [k]: !o[k] }))
   const dark = useDark()
-  const [chosen, setMode] = useViewMode()
-  // Animation is for the Revive Lab's own people, the roles ticked in People & Revive Labs, and the
-  // software administrator; a field engineer sees the dashboard as it is (the user, 8 Oct).
-  // Which roles have it is the software administrator's choice in People & Revive Labs → Live floor (rl_0050);
-  // they always have it themselves. Nothing saved yet means every role.
-  const { data: floorRoles } = useQuery({
-    queryKey: ['revive', 'live-floor-roles'],
-    staleTime: 5 * 60_000,
-    queryFn: async () => {
-      const { data } = await supabase.from('app_settings').select('value').eq('key', 'revive_live_floor_roles').maybeSingle()
-      return Array.isArray(data?.value) ? (data!.value as string[]) : null
-    },
-  })
-  const myRoles = me ? ([
-    me.is_engineer && 'engineer', me.is_coordinator && 'coordinator', me.is_manager && 'manager',
-    me.is_admin && 'admin', me.is_purchase && 'purchase', me.is_observer && 'observer',
-  ].filter(Boolean) as string[]) : []
-  const staff = !!me && (me.is_sw_admin || myRoles.some(r => !floorRoles || floorRoles.includes(r)))
-  const mode = staff ? chosen : 'normal'
 
   const stats = useMemo(() => {
     /*
@@ -317,21 +294,6 @@ export default function Dashboard() {
         <div className="flex flex-wrap items-center gap-2">
           {/* The period for everything about what happened — sent back, on
               time, the average. What is true now needs none. */}
-          {/* Normal or Animation, before the period (the user, 8 Oct). */}
-          {staff && <div className="inline-flex rounded-lg border border-ink-200 bg-ink-50 p-0.5" role="group" aria-label="View">
-            {([['normal', 'Overview', LayoutDashboard], ['animation', 'Live floor', Box]] as const).map(([id, label, Icon]) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={mode === id}
-                onClick={() => setMode(id)}
-                className={clsx('inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
-                  mode === id ? 'bg-surface text-ink-900 shadow-sm' : 'text-ink-500 hover:text-ink-800')}
-              >
-                <Icon className="h-4 w-4" /> {label}
-              </button>
-            ))}
-          </div>}
           {canRaise(me) && (
             <Link to="/new" className="btn-primary">
               <PackagePlus className="h-4 w-4" /> Raise ticket
@@ -340,11 +302,7 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {mode === 'animation' ? (
-        <Suspense fallback={<PageLoader />}>
-          <LiveFloor tickets={tickets ?? []} trcs={trcs ?? []} />
-        </Suspense>
-      ) : (<>
+      <>
       {/* The period opens the overview, as the Revive Lab picker opens the live floor; the header keeps the view switch and
           Raise ticket only, so nothing in it moves (the user, 9 Oct: "in desktop the toggle is here looks bad"). */}
       {/* The period and its dates on one row, the Revive Lab under them, since Custom brings From and To (the user, 30 Oct); on a computer all on one row ("in desktop we have space"). */}
@@ -647,7 +605,7 @@ export default function Dashboard() {
           </div>
         </>
       )}
-      </>)}
+      </>
     </div>
   )
 }
@@ -1263,15 +1221,3 @@ function EngineerCategories({ rows, words }: { rows: EngineerWork[]; words: stri
   )
 }
 
-/** Normal or Animation, remembered on this device. */
-function useViewMode(): ['normal' | 'animation', (m: 'normal' | 'animation') => void] {
-  const KEY = 'revive.dashboard.view'
-  const [mode, setMode] = useState<'normal' | 'animation'>(() => {
-    try { return localStorage.getItem(KEY) === 'animation' ? 'animation' : 'normal' } catch { return 'normal' }
-  })
-  const set = (m: 'normal' | 'animation') => {
-    setMode(m)
-    try { localStorage.setItem(KEY, m) } catch { /* private window */ }
-  }
-  return [mode, set]
-}
