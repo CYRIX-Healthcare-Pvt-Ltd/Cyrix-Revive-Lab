@@ -54,8 +54,16 @@ export function reportError(reason: unknown, where?: string): void {
   }
 }
 
+/*
+  A computer or phone testing a build (localhost, or an address on the office network) reports nothing: the Ops page and
+  its alerts are for what people hit on the live site (the user, 10 Dec: a test crash on localhost sent "an error seen
+  10 times today").
+*/
+const TESTING = /^(localhost|127(\.\d+){3}|\[::1\]|10(\.\d+){3}|192\.168(\.\d+){2}|172\.(1[6-9]|2\d|3[01])(\.\d+){2})$|\.localhost$/i
+
 /** Once, before React mounts. `app` is the module code: portal, kpi, spare, bemmp, revive, travel, tasks. */
 export function startErrorReporting(client: SupabaseClient | null | undefined, app: string, build?: string | null): void {
+  if (TESTING.test(location.hostname)) return
   db = client
   appId = app
   release = build ?? null
