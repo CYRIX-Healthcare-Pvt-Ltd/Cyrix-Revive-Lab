@@ -272,9 +272,9 @@ function TicketView({ ticket: t }: { ticket: Ticket }) {
               <Row label="Raised on">{when(t.created_at)}</Row>
               {/* With their function, so the Revive Lab can see which part of
                   the business a spare is coming from without asking. */}
-              <Row label="Sent by">
+              <Row label="Raised by">
                 {t.raised_by_name}
-                {t.raised_by_function && <span className="text-xs text-ink-500"> · {t.raised_by_function}</span>}
+                {showFunction(t.raised_by_function) && <span className="text-xs text-ink-500"> · {t.raised_by_function}</span>}
                 <span className="text-xs text-ink-400"> · {t.raised_as === 'coordinator' ? 'at the Revive Lab' : 'from the field'}</span>
               </Row>
               <Row label="Contact number">
@@ -282,7 +282,7 @@ function TicketView({ ticket: t }: { ticket: Ticket }) {
               </Row>
               <Row label={t.source === 'warehouse' ? 'Warehouse in-charge' : 'Field engineer'}>
                 {t.stakeholder_name} <span className="text-xs text-ink-400">{t.stakeholder_ecode}</span>
-                {t.stakeholder_function && <span className="text-xs text-ink-500"> · {t.stakeholder_function}</span>}
+                {showFunction(t.stakeholder_function) && <span className="text-xs text-ink-500"> · {t.stakeholder_function}</span>}
                 {t.handover?.status === 'accepted' && t.handover.to_id === t.stakeholder_id && (
                   <span className="block text-xs text-violet-700">Took it over from {t.handover.from_name}, {when(t.handover.decided_at)}</span>
                 )}
@@ -884,6 +884,9 @@ const PART_STEP: Record<string, { title: string; icon: LucideIcon; tone: Tone }>
 
 /** The steps after which the repair carries on, when nothing else is waiting. */
 const RESUMES = ['confirmed', 'declined', 'cancelled', 'stock_used', 'stock_declined', 'stock_cancelled']
+
+/** A department name worth showing: never "TRC", the Revive Lab's old name, which is never said on screen. */
+const showFunction = (f?: string | null) => !!f && !/^\s*trc\s*$/i.test(f)
 
 function stepLook(
   e: TrailEvent, earlier: TrailEvent[], proposal: Proposal | null, source?: TicketSource | null,
