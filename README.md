@@ -43,7 +43,7 @@ or in Vercel: every `VITE_` value is readable by anyone who opens the site.
 
 ## Database
 
-Migrations are in `supabase/migrations` (`rl_0001` … `rl_0076` as of 8 Dec 2026), applied in
+Migrations are in `supabase/migrations` (`rl_0001` … `rl_0078` as of 14 Dec 2026), applied in
 filename order and recorded in `_migrations`. Everything is `revive_`-prefixed.
 Shared tables are read, never altered, with two exceptions: `rl_0002` adds the
 module's row to `app_modules` (the portal tile), and `revive_save_member`
@@ -60,7 +60,8 @@ grants the module in `employee_modules` to people given a box.
 | 0064–0066, 0069, 0074 | The defective part returned (when a PI was asked for, said by the lab engineer on closing), a local purchase passed to Purchase, a manager sending a not-repairable spare to another lab, accepting without a send |
 | 0067, 0072–0073, 0075 | Admins: every ticket first, editing the route card and the state; people on a ticket can open Revive Lab |
 | 0068, 0070–0071 | Speed: faster attachment rules, the ticket list in pages, files and part requests read once |
-| 0076 | A mail when the lab engineer ends a repair (repaired, not repairable, customer denied), sent by KPI's `revive-mail` |
+| 0076, 0078 | A mail when the lab engineer ends a repair (repaired, not repairable, customer denied), sent by KPI's `revive-mail` to the field engineer and their line up to the project head (since 9 Dec not Revive Lab staff; the line stops below a Vice President as below a Director) |
+| 0077 | Pvt asks a cost centre; Marketing BEMMP tickets end at dispatch |
 
 The migration's own header says why each rule is as it is; read it before
 changing the function it touches.
