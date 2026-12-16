@@ -21,7 +21,8 @@ export default function Shell() {
   const mine = (tickets ?? []).filter(t => waitingOnMe(t, me)).length
   // Component requests for the stock waiting on this person — the desk's to take on or add to stock,
   // Purchase's to order (rl_0044). They have no ticket, so Tickets cannot count them.
-  const seesComponents = !!me && (me.is_coordinator || me.is_manager || me.is_admin || !!me.is_purchase)
+  // An Observer sees Stock, Spending and Scrap, view only (rl_0079, 16 Dec).
+  const seesComponents = !!me && (me.is_coordinator || me.is_manager || me.is_admin || !!me.is_purchase || !!me.is_observer)
   const { data: parts } = usePartRequests(undefined, seesComponents)
   const prWaiting = stockRequestsWaitingOn(parts ?? [], me)
   /*

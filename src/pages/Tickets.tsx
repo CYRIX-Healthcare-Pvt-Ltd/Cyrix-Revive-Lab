@@ -476,8 +476,8 @@ export default function Tickets() {
                 button after search"). On a phone the search has a line to itself
                 and the two buttons share the next: three abreast left it a few
                 letters wide. */}
-            <div className="ml-auto flex w-full min-w-0 flex-wrap gap-2 sm:w-auto sm:flex-nowrap">
-              <label className="relative min-w-0 basis-full sm:w-64 sm:basis-auto sm:flex-none">
+            <div className="ml-auto flex w-full min-w-0 flex-wrap justify-end gap-2 sm:w-auto sm:flex-1 sm:basis-60 sm:flex-nowrap">
+              <label className="relative min-w-0 basis-full sm:max-w-64 sm:flex-1 sm:basis-auto">
                 <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
                 <input
                   className="input !py-1.5 !pl-8"
