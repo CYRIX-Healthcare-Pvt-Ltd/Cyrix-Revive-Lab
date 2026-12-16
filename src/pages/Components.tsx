@@ -53,15 +53,19 @@ export default function Components() {
 
   const desk = !!me && (me.is_coordinator || me.is_manager || me.is_admin)
   // A Revive Lab engineer with no other role is here only for their component requests (rl_0044).
-  const engineerOnly = !!me && !desk && !me.is_purchase
+  const engineerOnly = !!me && !desk && !me.is_purchase && !me.is_observer
+  // An Observer with no other role: Stock, Spending and Scrap, to look at only (rl_0079, 16 Dec).
+  const watcher = !!me && !!me.is_observer && !desk && !me.is_purchase && !me.is_engineer
   const { data: allRequests } = usePartRequests()
   const prWaiting = stockRequestsWaitingOn(allRequests ?? [], me)
   // Requests from a ticket and for the stock in one tab (the user, 22 Oct: "the components tab is confusing").
-  const subs: Array<[Sub, string, typeof Boxes]> = [
-    ...(desk ? [['stock', 'Stock', Boxes]] as Array<[Sub, string, typeof Boxes]> : []),
-    ['requests', 'Requests', ShoppingCart],
-    ...(desk ? [['taken', 'Stock taken — to approve', PackageMinus], ['purchases', 'Spending', IndianRupee], ['scrap', 'Scrap', Trash2]] as Array<[Sub, string, typeof Boxes]> : []),
-  ]
+  const subs: Array<[Sub, string, typeof Boxes]> = watcher
+    ? [['stock', 'Stock', Boxes], ['purchases', 'Spending', IndianRupee], ['scrap', 'Scrap', Trash2]]
+    : [
+      ...(desk ? [['stock', 'Stock', Boxes]] as Array<[Sub, string, typeof Boxes]> : []),
+      ['requests', 'Requests', ShoppingCart],
+      ...(desk ? [['taken', 'Stock taken — to approve', PackageMinus], ['purchases', 'Spending', IndianRupee], ['scrap', 'Scrap', Trash2]] as Array<[Sub, string, typeof Boxes]> : []),
+    ]
   // An old link to the component requests tab opens Requests.
   const asked = (params.get('tab') === 'pr' ? 'requests' : params.get('tab')) as Sub | null
   const sub = subs.find(([id]) => id === asked)?.[0] ?? subs[0][0]
