@@ -323,7 +323,7 @@ describe('states, approval and the proposal (rl_0014)', () => {
     expect(actionsFor({ ...t, engineer_id: 'mgr' }, manager)).toEqual(['approve_nr', 'decline_nr'])
     // Nor does a manager of another Revive Lab.
     expect(actionsFor(t, me({ employee_id: 'mgr2', is_manager: true, trc_ids: ['other'] }))).toEqual([])
-    expect(statusLook('not_repairable', null, 'oem', awaitingManager(t)).short).toBe('Manager approval')
+    expect(statusLook('not_repairable', null, 'oem', awaitingManager(t)).short).toBe('Pending Revive Lab manager approval')
     expect(statusLook('not_repairable', null, 'oem').label).toBe('Not repairable — to send to the OEM')
   })
 

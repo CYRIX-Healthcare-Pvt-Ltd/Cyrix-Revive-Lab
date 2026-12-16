@@ -170,12 +170,20 @@ export function statusLook(
   status: TicketStatus, closure?: Closure | null, proposal?: Proposal | null,
   /** Not repairable and no manager has approved it yet (rl_0034). */
   awaitingManager = false,
+  /** Waiting for approval: true when the BEMMP's project head decides, false when the Regional admins do. */
+  head?: boolean,
 ): { label: string; short: string; tone: Tone } {
+  // Each approval named for who gives it (the user, 16 Dec: "how we differentiate it?").
+  if (status === 'awaiting_approval' && head !== undefined) {
+    return head
+      ? { label: 'Another state — waiting for the project head to approve', short: 'Pending project head approval', tone: 'fuchsia' }
+      : { label: 'Waiting for the Regional Revive Lab admins to approve', short: 'Pending Regional admin approval', tone: 'fuchsia' }
+  }
   if (status === 'closed' && closure === 'scrapped') return { label: 'Scrapped — closed', short: 'Scrapped', tone: 'slate' }
   if (status === 'closed' && closure === 'discarded') return { label: 'Discarded — never sent', short: 'Discarded', tone: 'slate' }
   // Its own group in Waiting on you: the manager's, before the coordinator's.
   if (status === 'not_repairable' && awaitingManager) {
-    return { label: 'Not repairable — waiting for a Revive Lab manager to approve', short: 'Manager approval', tone: 'rose' }
+    return { label: 'Not repairable — waiting for a Revive Lab manager to approve', short: 'Pending Revive Lab manager approval', tone: 'rose' }
   }
   if (status === 'not_repairable' && proposal) {
     return {
@@ -185,6 +193,21 @@ export function statusLook(
   }
   return STATUS[status] ?? { label: status, short: status, tone: 'slate' }
 }
+
+/**
+ * The status filter's value: the approvals each on their own line (16 Dec) — Manager approval (Not repairable,
+ * a Revive Lab manager), Project head approval (another state's Revive Lab) and Regional approval.
+ */
+export type StatusKey = TicketStatus | 'nr_manager' | 'aw_head'
+export const statusKey = (t: { status: TicketStatus; nr_approved_at?: string | null; approval?: Pick<Approval, 'status' | 'head_id'> | null }): StatusKey =>
+  t.status === 'not_repairable' && !t.nr_approved_at ? 'nr_manager'
+  : t.status === 'awaiting_approval' && waitsOnHead(t.approval) ? 'aw_head'
+  : t.status
+export const STATUS_KEY_ORDER: StatusKey[] = STATUS_ORDER.flatMap(s =>
+  s === 'awaiting_approval' ? ['aw_head', s] as StatusKey[] : s === 'not_repairable' ? ['nr_manager', s] as StatusKey[] : [s])
+export const statusKeyLabel = (k: string): string =>
+  k === 'nr_manager' ? 'Pending Revive Lab manager approval' : k === 'aw_head' ? 'Pending project head approval'
+  : k === 'awaiting_approval' ? 'Pending Regional admin approval' : STATUS[k as TicketStatus]?.short ?? k
 
 /** Not repairable, and waiting for a manager of its Revive Lab to approve that (rl_0034). */
 export const awaitingManager = (t: { status: TicketStatus; nr_approved_at?: string | null }): boolean =>

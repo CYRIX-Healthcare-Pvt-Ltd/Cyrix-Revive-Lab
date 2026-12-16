@@ -9,8 +9,8 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useMyTeam, useTickets, type Ticket } from '@/lib/queries'
 import { branchOf, indexTeam, ownerOfTicket } from '@/lib/team'
 import {
-  STATUS, STATUS_ORDER, TONE_CLASS, TONE_DOT, TONE_EDGE, TONE_TEXT, WAIT_ROLES, awaitingManager, canRaise, isMyTicket, waitRole, itemsSummary, parseTicketCode, scopeTabs, splitsByScope, statusGroups, ticketTabs, type TicketScope,
-  type TabId, type TicketStatus, type Tone, type WaitRole,
+  STATUS, STATUS_KEY_ORDER, TONE_CLASS, statusKey, statusKeyLabel, waitsOnHead, TONE_DOT, TONE_EDGE, TONE_TEXT, WAIT_ROLES, awaitingManager, canRaise, isMyTicket, waitRole, itemsSummary, parseTicketCode, scopeTabs, splitsByScope, statusGroups, ticketTabs, type TicketScope,
+  type TabId, type Tone, type WaitRole,
 } from '@/lib/tickets'
 import { Alert, EmptyState, PageLoader, ReturnedTag, SectorTag, SortHeader, Spinner, StatusBadge, TransferTag, WarehouseChip } from '@/components/ui'
 import { ticketFileName, ticketWorkbook } from '@/lib/ticketSheet'
@@ -42,6 +42,24 @@ const PHONE_SORTS: Array<{ key: SortKey; asc: boolean; label: string }> = [
   { key: 'trc', asc: true, label: 'Revive Lab' },
   { key: 'field', asc: true, label: 'Field engineer' },
 ]
+
+/**
+ * The BEMMP filter's line (16 Dec): warehouse tickets as Warehouse, and Pvt split by who it is for — the cost centre
+ * where it was asked, else the raiser's team (Care360 / MEDTRON) — so Care 360 and Medtronic filter without a new box.
+ */
+function bemmpKey(t: Ticket): string {
+  if (!t.bemmp_code) return 'none'
+  if (t.bemmp_code !== 'Pvt') return t.bemmp_code
+  const cc = (t.cost_centre ?? '').toLowerCase().replace(/\s+/g, '')
+  const fn = (t.stakeholder_function ?? '').toLowerCase().replace(/\s+/g, '')
+  const by = cc || fn
+  for (const [k, name] of PVT_CENTRES) if (by.startsWith(k)) return `Pvt · ${name}`
+  return 'Pvt · Others'
+}
+const PVT_CENTRES: Array<[string, string]> = [['aurum', 'Aurum'], ['care360', 'Care 360'], ['mindray', 'Mindray'], ['medtron', 'Medtronic'], ['schill', 'Schiller']]
+const bemmpLabel = (v: string) => (v === 'none' ? 'Warehouse' : v)
+/** Govt BEMMPs first, then Pvt by cost centre (Others last), then any other project, Warehouse at the end (16 Dec). */
+const bemmpRank = (v: string) => (v === 'none' ? 4 : v === 'Pvt · Others' ? 2.5 : v.startsWith('Pvt') ? 2 : v === 'Marketing' ? 3 : 1)
 
 function ageMs(t: Ticket): number {
   const end = t.closed_at ? Date.parse(t.closed_at) : Date.now()
@@ -231,10 +249,10 @@ export default function Tickets() {
     // A district is inside its state: the states on offer are counted without it,
     // so another state can be chosen straight away — and the district then goes.
     && (skip === 'district' || skip === 'state' || any(inDistrict, t.district ?? 'none'))
-    && (skip === 'bemmp' || any(bemmp, t.bemmp_code ?? 'none'))
+    && (skip === 'bemmp' || any(bemmp, bemmpKey(t)))
     && (skip === 'team' || any(team, teamOf(t)?.id ?? 'none'))
     && (skip === 'eng' || any(eng, t.engineer_id ?? 'none'))
-    && (skip === 'status' || any(status, t.status))
+    && (skip === 'status' || any(status, statusKey(t)))
     && (skip === 'from' || any(from, t.source ?? 'hospital'))
     && (skip === 'cat' || any(cat, t.spare_category ?? 'none'))
     && (skip === 'crit' || any(crit, t.criticality ?? 'none'))
@@ -252,8 +270,9 @@ export default function Tickets() {
       return m
     }
     const labs = [...tally('lab', t => t.trc_id, t => t.trc_name).values()].sort((a, b) => text.compare(a.label, b.label))
-    const statusMap = tally('status', t => t.status, t => STATUS[t.status]?.short ?? t.status)
-    const statuses = STATUS_ORDER.filter(s => statusMap.has(s)).map(s => statusMap.get(s)!)
+    const statusMap = tally('status', t => statusKey(t), t => statusKeyLabel(statusKey(t)))
+    // A to Z (the user, 16 Dec).
+    const statuses = STATUS_KEY_ORDER.filter(s => statusMap.has(s)).map(s => statusMap.get(s)!).sort((a, b) => text.compare(a.label, b.label))
     const sources = tally('from', t => t.source ?? 'hospital', t => (t.source === 'warehouse' ? 'From warehouses' : 'From hospitals'))
     const cats = tally('cat', t => t.spare_category ?? 'none', t => (t.spare_category ? `Category ${t.spare_category}` : 'No category yet'))
     const crits = tally('crit', t => t.criticality ?? 'none', t => (t.criticality === 'critical' ? 'Critical' : t.criticality === 'non_critical' ? 'Non-critical' : 'Not said yet'))
@@ -261,7 +280,8 @@ export default function Tickets() {
       .sort((a, b) => (a.value === 'none' ? 1 : b.value === 'none' ? -1 : text.compare(a.label, b.label)))
     const states = byLabel(tally('state', t => t.state ?? 'none', t => t.state ?? 'No state'))
     const districts = byLabel(tally('district', t => t.district ?? 'none', t => t.district ?? 'No district'))
-    const bemmps = byLabel(tally('bemmp', t => t.bemmp_code ?? 'none', t => t.bemmp_code ?? 'No BEMMP'))
+    const bemmps = [...tally('bemmp', bemmpKey, t => bemmpLabel(bemmpKey(t))).values()]
+      .sort((a, b) => bemmpRank(a.value) - bemmpRank(b.value) || text.compare(a.label, b.label))
     const teams = byLabel(tally('team', t => teamOf(t)?.id ?? 'none', t => teamOf(t)?.name ?? 'Not from your team'))
     const engineers = byLabel(tally('eng', t => t.engineer_id ?? 'none', t => t.engineer_name ?? 'No engineer yet'))
     // Each ticked choice that no longer matches anything stays offered, at nought.
@@ -271,8 +291,8 @@ export default function Tickets() {
       labs: keep(labs, trcId, () => 'That Revive Lab'),
       states: keep(states, inState, v => (v === 'none' ? 'No state' : v)),
       districts: keep(districts, inDistrict, v => (v === 'none' ? 'No district' : v)),
-      bemmps: keep(bemmps, bemmp, v => (v === 'none' ? 'No BEMMP' : v)),
-      statuses: keep(statuses, status, v => STATUS[v as TicketStatus]?.short ?? v),
+      bemmps: keep(bemmps, bemmp, bemmpLabel),
+      statuses: keep(statuses, status, statusKeyLabel),
       sources: keep(['hospital', 'warehouse'].filter(s => sources.has(s)).map(s => sources.get(s)!), from,
         v => (v === 'warehouse' ? 'From warehouses' : 'From hospitals')),
       cats: keep(['A', 'B', 'C', 'none'].filter(s => cats.has(s)).map(s => cats.get(s)!), cat,
@@ -341,6 +361,34 @@ export default function Tickets() {
 
   // Scrolled sideways: the ticket column, which stays put, gets an edge.
   const [slid, setSlid] = useState(false)
+
+  /*
+    16 Dec: scrolling stuck. All 2,521 tickets were drawn twice, as the computer's table and the phone's cards (one of
+    them hidden), so about 5,000 heavy rows sat on the page. Now only this screen's layout is drawn, 100 rows at a
+    time, and the next 100 come as the end of the list nears. The counts and the Excel still use every row.
+  */
+  const [wide, setWide] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches)
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)')
+    const on = () => setWide(mq.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [])
+  const [limit, setLimit] = useState(100)
+  useEffect(() => { setLimit(100) }, [shown])
+  const total = groups.reduce((n, g) => n + g.rows.length, 0)
+  const moreRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = moreRef.current
+    if (!el || total <= limit) return
+    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) setLimit(l => l + 100) }, { rootMargin: '800px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [limit, total, wide])
+  let left = limit
+  const drawn = groups.map(g => { const rows = g.rows.slice(0, Math.max(0, left)); left -= rows.length; return { ...g, rows, count: g.rows.length } })
+    .filter(g => g.rows.length > 0)
+  const more = total > limit && <div ref={moreRef} className="py-4 text-center text-xs text-ink-400">Loading more…</div>
 
   // What the list shows, as an Excel sheet — this tab, these filters, this
   // search, this order (the user, 23 Sep). The library loads on the click.
@@ -555,7 +603,7 @@ export default function Tickets() {
                 nothing wraps: when the columns need more room than the
                 screen has, the table scrolls sideways and the ticket
                 number stays where it is. */}
-            <div className="hidden overflow-x-auto lg:block" onScroll={e => setSlid(e.currentTarget.scrollLeft > 0)}>
+            {wide && <div className="hidden overflow-x-auto lg:block" onScroll={e => setSlid(e.currentTarget.scrollLeft > 0)}>
               <table className="w-full whitespace-nowrap text-sm">
                 <thead>
                   <tr className="border-b border-ink-200 text-left text-xs font-semibold uppercase tracking-wide text-ink-500">
@@ -575,7 +623,7 @@ export default function Tickets() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-ink-100">
-                  {groups.map(g => (
+                  {drawn.map(g => (
                   <Fragment key={g.key}>
                   {grouped && (
                     <tr className="bg-ink-50/70">
@@ -583,7 +631,7 @@ export default function Tickets() {
                         <span className="sticky left-4 inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-label">
                           <span aria-hidden className={clsx('h-2 w-2 rounded-full', TONE_DOT[g.tone])} />
                           <span className={TONE_TEXT[g.tone]}>{g.label}</span>
-                          <span className="tabular-nums text-ink-400">{g.rows.length}</span>
+                          <span className="tabular-nums text-ink-400">{g.count}</span>
                         </span>
                       </td>
                     </tr>
@@ -620,7 +668,7 @@ export default function Tickets() {
                         <td className="px-4 py-3">
                           {/* One row of pills, level, wrapping neatly when the column is narrow. */}
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <StatusBadge status={t.status} closure={t.closure} awaiting={awaitingManager(t)} />
+                            <StatusBadge status={t.status} closure={t.closure} awaiting={awaitingManager(t)} head={waitsOnHead(t.approval)} />
                             <ReturnedTag ticket={t} />
                             <TransferTag ticket={t} />
                           </div>
@@ -674,7 +722,8 @@ export default function Tickets() {
                   ))}
                 </tbody>
               </table>
-            </div>
+              {more}
+            </div>}
 
             {/* Cards on a phone or a tablet, where nine columns would be a
                 sideways scroll — with the order named above them, since
@@ -698,14 +747,14 @@ export default function Tickets() {
                 </select>
               </label>
             </div>
-            <ul className="divide-y divide-ink-100 lg:hidden">
-              {groups.map(g => (
+            {!wide && <ul className="divide-y divide-ink-100 lg:hidden">
+              {drawn.map(g => (
               <Fragment key={g.key}>
               {grouped && (
                 <li className="flex items-center gap-2 bg-ink-50/70 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-label">
                   <span aria-hidden className={clsx('h-2 w-2 rounded-full', TONE_DOT[g.tone])} />
                   <span className={TONE_TEXT[g.tone]}>{g.label}</span>
-                  <span className="tabular-nums text-ink-400">{g.rows.length}</span>
+                  <span className="tabular-nums text-ink-400">{g.count}</span>
                 </li>
               )}
               {g.rows.map(t => {
@@ -722,7 +771,7 @@ export default function Tickets() {
                         <span className="flex shrink-0 items-center gap-1.5">
                           <ReturnedTag ticket={t} />
                           <TransferTag ticket={t} />
-                          <StatusBadge status={t.status} closure={t.closure} awaiting={awaitingManager(t)} />
+                          <StatusBadge status={t.status} closure={t.closure} awaiting={awaitingManager(t)} head={waitsOnHead(t.approval)} />
                         </span>
                       </div>
                       <div className="flex items-baseline justify-between gap-3">
@@ -747,7 +796,8 @@ export default function Tickets() {
               })}
               </Fragment>
               ))}
-            </ul>
+            </ul>}
+            {!wide && more}
           </>
         )}
       </div>
@@ -848,7 +898,7 @@ function FilterSelect({ icon: Icon, tone, label, all, value, options, onChange }
                     >
                       {ticked && <Check className="h-3 w-3" strokeWidth={3.5} style={{ color: 'rgb(var(--surface))' }} />}
                     </span>
-                    <span className={clsx('min-w-0 flex-1 truncate', ticked && 'font-medium text-ink-900')}>{f.label}</span>
+                    <span className={clsx('min-w-0 flex-1 leading-snug', ticked && 'font-medium text-ink-900')}>{f.label}</span>
                     <span className={clsx('shrink-0 tabular-nums text-xs', f.n === 0 ? 'text-ink-300' : 'text-ink-500')}>{f.n}</span>
                   </label>
                 </li>
